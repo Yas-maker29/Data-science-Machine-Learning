@@ -1,93 +1,117 @@
-# Data science Semesterarbeit
+# 🔎 Berufsgruppen-Klassifikation von Stellenanzeigen mit Machine Learning
 
+Ein Machine-Learning-Projekt, das Stellenanzeigen **automatisch einer Berufsgruppe zuordnet**, nur anhand des Jobtitels.
+Beispiel: *„MINIJOB als Kommissionierer (m/w/d)“* → **Lagerlogistik**
 
+> **Semesterarbeit** im Fach Data Science an der HTW Berlin
+> **Allein entwickelt** von Yasmine (Aya) Bergaoui
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 📊 Ergebnis auf einen Blick
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Sprint | Ansatz | Accuracy |
+|---|---|---|
+| 2 | TF-IDF + Logistic Regression (einzelne Berufe) | 37 % |
+| 4 | TF-IDF + K-Nearest Neighbors (einzelne Berufe) | 47 % |
+| 3 | **Sentence Embeddings + Logistic Regression** (30 Berufsgruppen) | **89 %** |
+| 5 | Sentence Embeddings + K-Nearest Neighbors (30 Berufsgruppen) | 86 % |
 
-## Add your files
+**Wichtigste Erkenntnis:** Die schwachen Ergebnisse am Anfang lagen nicht am Modell, sondern an den Daten: Viele Berufe hatten nur 1–2 Beispiele. Mit semantischen Embeddings und einer sinnvollen Gruppierung in Berufsgruppen stieg die Accuracy von 37 % auf 89 %.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+---
 
+## 🎯 Problemstellung
+
+Stellenanzeigen haben sehr unterschiedliche Titel, z. B. mit Ortsnamen, Gender-Zusätzen oder Werbung („MINIJOB“, „ab sofort“). Für Jobportale und Arbeitsmarkt-Analysen ist es nützlich, jede Anzeige automatisch einer einheitlichen Berufsgruppe zuzuordnen.
+
+**Ziel:** Vorhersage der Berufsgruppe (`beruf`) aus dem Jobtitel (`titel`).
+
+---
+
+## 🔄 Vorgehen (CRISP-DM, 5 Sprints)
+
+### Sprint 1: Business & Data Understanding
+- Datenerhebung über die **Jobsuche-API der Bundesagentur für Arbeit** (`/pc/v4/jobs`)
+- ca. **5.000 Stellenanzeigen** mit Jobtitel und Berufsbezeichnung
+- Explorative Analyse: Datentypen, fehlende Werte, Klassenverteilung, Baseline (häufigste Klasse)
+- Datenbereinigung: fehlende Werte und Duplikate entfernen
+
+### Sprint 2: Erstes Modell (Logistic Regression)
+- Text-Vektorisierung mit **TF-IDF** (max. 5.000 Features)
+- Train/Test-Split 80/20
+- Ergebnis: **37 % Accuracy**
+- Analyse: sehr viele Klassen mit nur 1–2 Beispielen → Precision/Recall oft 0
+
+### Sprint 3: NLP-Pipeline mit Embeddings ⭐
+- Preprocessing: Kleinschreibung, Entfernen von Gender-Zusätzen (`(m/w/d)`) und Sonderzeichen per Regex
+- **Sentence Embeddings** mit `paraphrase-multilingual-MiniLM-L12-v2`: Das Modell versteht die *Bedeutung* der Titel, nicht nur einzelne Wörter
+- **KMeans-Clustering** (45 Cluster) gruppiert ähnliche Berufe automatisch
+- Automatische Benennung der Cluster über die häufigsten Wörter (mit Stopword-Filter)
+- Entfernen kleiner Cluster (< 10 Beispiele) → **30 Berufsgruppen**
+- Logistic Regression auf den Embeddings → **89 % Accuracy** (Macro-F1: 0,88)
+- Modell wird mit `joblib` gespeichert und kann neue Jobtitel vorhersagen
+
+### Sprint 4: Modellvergleich mit KNN
+- TF-IDF + **K-Nearest Neighbors** auf den ursprünglichen Berufen
+- Ergebnis: **47 % Accuracy**
+
+### Sprint 5: KNN mit Embeddings
+- Gleiche Pipeline wie Sprint 3, aber mit KNN als Klassifikator
+- Ergebnis: **86 % Accuracy** (Macro-F1: 0,84), also etwas schlechter als Logistic Regression
+
+---
+
+## 🛠️ Technologien
+
+| Bereich | Werkzeuge |
+|---|---|
+| Sprache | Python 3 |
+| Datenerhebung | `requests`, REST-API der Bundesagentur für Arbeit |
+| Datenverarbeitung | pandas, NumPy, Regex |
+| NLP | sentence-transformers (multilingual MiniLM), TF-IDF |
+| Machine Learning | scikit-learn: Logistic Regression, KNN, KMeans, LabelEncoder |
+| Evaluation | Accuracy, Precision, Recall, F1-Score, Classification Report |
+| Umgebung | Jupyter Notebook |
+| Methode | CRISP-DM |
+
+---
+
+## 📁 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `sprint1_data_understanding-checkpoint.ipynb` | Datenerhebung, Exploration, Bereinigung |
+| `sprint1_jobs.csv` | Datensatz (ca. 5.000 Stellenanzeigen) |
+| `Sprint2_LogisticRegression-checkpoint.ipynb` | TF-IDF + Logistic Regression |
+| `Sprint3_new_version_of_LogisticRegression-checkpoint.ipynb` | Embeddings + Clustering + Logistic Regression ⭐ |
+| `Sprint4_KNN_Textklassifikation.ipynb-checkpoint.ipynb` | TF-IDF + KNN |
+| `Sprint5_new_version_of_KNNmodell-checkpoint.ipynb` | Embeddings + Clustering + KNN |
+
+---
+
+## 🚀 Ausführen
+
+```bash
+git clone https://github.com/Yas-maker29/data-science-semesterarbeit.git
+cd data-science-semesterarbeit
+pip install pandas numpy scikit-learn sentence-transformers joblib requests jupyter
+jupyter notebook
 ```
-cd existing_repo
-git remote add origin https://gitlab.rz.htw-berlin.de/s0598364/data-science-semesterarbeit.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+Dann die Notebooks in der Reihenfolge der Sprints öffnen. Der Datensatz `sprint1_jobs.csv` ist enthalten, Sprint 1 muss also nicht erneut ausgeführt werden.
 
-- [ ] [Set up project integrations](https://gitlab.rz.htw-berlin.de/s0598364/data-science-semesterarbeit/-/settings/integrations)
+---
 
-## Collaborate with your team
+## 💡 Ausblick
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+- Hyperparameter-Optimierung (z. B. Anzahl der Cluster, `k` bei KNN) mit Cross-Validation
+- Weitere Modelle testen (z. B. SVM, Fine-Tuning eines Transformer-Modells)
+- Zusätzliche Merkmale wie die Stellenbeschreibung nutzen
+- Bereitstellung als kleine Web-API
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## 📌 Datenquelle
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Die Daten stammen aus der öffentlichen Jobsuche-API der Bundesagentur für Arbeit und werden hier nur zu Studienzwecken verwendet.
